@@ -1,0 +1,8 @@
+node_modules
+dist
+demo
+.claude
+
+# Private source material, never published
+Experience.txt
+Portfolio.html
