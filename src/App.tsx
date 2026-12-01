@@ -19,7 +19,8 @@ const centered: Spec['app'][] = ['welcome', 'crash', 'dialog']
 const TASKBAR = 40
 
 const tap = matchMedia('(pointer: coarse)').matches
-const narrow = () => innerWidth < 760
+// Phones (and phones turned sideways) get full-screen windows.
+const narrow = () => innerWidth < 760 || innerHeight < 500
 
 export default function App() {
   const [phase, setPhase] = useState<Phase>('off')
@@ -36,6 +37,7 @@ export default function App() {
     return () => removeEventListener('keydown', esc)
   }, [menu])
   const nextId = useRef(1)
+  const press = useRef<number>(undefined)
 
   // Windows 7 played its startup sound as the login screen appeared. Browsers block sound
   // before the visitor's first click, so if that try is blocked, it plays on the login click.
@@ -95,7 +97,7 @@ export default function App() {
       const w = Math.min(w0, innerWidth - 20)
       const h = Math.min(h0, innerHeight - TASKBAR - 20)
       const n = ws.length % 8
-      const x = centered.includes(spec.app) ? (innerWidth - w) / 2 : 140 + n * 28
+      const x = Math.max(0, Math.min(centered.includes(spec.app) ? (innerWidth - w) / 2 : 140 + n * 28, innerWidth - w)) // never off the right edge
       const y = Math.max(0, Math.min(centered.includes(spec.app) ? (innerHeight - TASKBAR - h) / 2 : 30 + n * 28, innerHeight - TASKBAR - h)) // never under the taskbar
       return [...ws, { id: nextId.current++, spec, x, y, w, h, z: ++topZ.current, min: false, max: narrow() }]
     })
@@ -112,7 +114,18 @@ export default function App() {
     <div
       className={`desktop${glitch ? ` glitch-${glitch}` : ''}${win7('wallpaper') ? ' real' : ''}`}
       style={bg('wallpaper')}
-      onPointerDown={() => { setStartOpen(false); setMenu(undefined) }}
+      onPointerDown={(e) => {
+        setStartOpen(false)
+        setMenu(undefined)
+        // iPhones and iPads never send a right-click: a long press on the desktop opens the menu instead.
+        if (e.pointerType !== 'mouse' && !(e.target as HTMLElement).closest('.window, .taskbar, .start, .ctx, .dicon, .sticky')) {
+          const { clientX: x, clientY: y } = e
+          press.current = window.setTimeout(() => setMenu({ x: Math.min(x, innerWidth - 200), y: Math.min(y, innerHeight - TASKBAR - 190) }), 550)
+        }
+      }}
+      onPointerUp={() => clearTimeout(press.current)}
+      onPointerMove={() => clearTimeout(press.current)}
+      onPointerCancel={() => clearTimeout(press.current)}
       onContextMenu={(e) => {
         if ((e.target as HTMLElement).closest('.window, .taskbar, .start, .ctx')) return
         e.preventDefault()
@@ -137,6 +150,7 @@ export default function App() {
         startOpen={startOpen}
         toggleStart={() => setStartOpen((s) => !s)}
         clickTask={(w) => (w.id === activeId ? patch(w.id, { min: true }) : focus(w.id))}
+        showDesktop={() => setWins((ws) => ws.map((w) => ({ ...w, min: !ws.every((v) => v.min) })))}
       />
     </div>
   )
@@ -226,8 +240,8 @@ function Window({ win, active, focus, patch, close, open }: WinProps) {
   )
 }
 
-function Taskbar({ wins, activeId, startOpen, toggleStart, clickTask }: {
-  wins: Win[]; activeId?: number; startOpen: boolean; toggleStart: () => void; clickTask: (w: Win) => void
+function Taskbar({ wins, activeId, startOpen, toggleStart, clickTask, showDesktop }: {
+  wins: Win[]; activeId?: number; startOpen: boolean; toggleStart: () => void; clickTask: (w: Win) => void; showDesktop: () => void
 }) {
   const now = useNow()
   return (
@@ -249,6 +263,7 @@ function Taskbar({ wins, activeId, startOpen, toggleStart, clickTask }: {
         <span>{now.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</span>
         <span>{now.toLocaleDateString()}</span>
       </div>
+      <button className="show-desktop" onClick={showDesktop} aria-label="Show desktop" title="Show desktop" />
     </div>
   )
 }
@@ -317,7 +332,7 @@ function Login({ welcome, onLogin }: { welcome: boolean; onLogin: () => void }) 
         <button className="user-tile" onClick={onLogin} autoFocus>
           <Avatar big />
           <span>{profile.name.split(' ')[0]}</span>
-          <small>Click to log in</small>
+          <small>{tap ? 'Tap' : 'Click'} to log in</small>
         </button>
       )}
       <p className="login-brand">
@@ -336,7 +351,7 @@ function Off({ goodbye, onPower }: { goodbye: boolean; onPower: () => void }) {
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v8" /><path d="M6.4 6.6a8 8 0 1 0 11.2 0" /></svg>
         </button>
         <p className="off-title">{goodbye ? 'Thanks for stopping by.' : 'Press the power button'}</p>
-        <p className="off-hint">{goodbye ? 'Press it again to start over' : 'or press Enter'}</p>
+        <p className="off-hint">{goodbye ? 'Press it again to start over' : tap ? 'Tap the button to start' : 'or press Enter'}</p>
       </div>
       <p className="off-brand"><span className="standby" aria-hidden="true" />VAIO<em>VGN-NW · my first laptop</em></p>
       <p className="off-links">

@@ -17,7 +17,7 @@ export function AppBody(props: AppProps) {
     case 'photo': return <PhotoViewer index={spec.index} open={props.open} />
     case 'browser': return <Browser />
     case 'cmd': return <Cmd {...props} />
-    case 'welcome': return <Welcome open={props.open} />
+    case 'welcome': return <Welcome open={props.open} tap={props.tap} />
     case 'crash': return <Crash close={props.close} />
     case 'dialog':
       return (
@@ -281,7 +281,7 @@ function Cmd({ open, close }: AppProps) {
   )
 }
 
-function Welcome({ open }: { open: (s: Spec) => void }) {
+function Welcome({ open, tap }: { open: (s: Spec) => void; tap: boolean }) {
   const tiles: [string, string, Spec][] = [
     ['Who I am', 'About Me.txt', specOf(find('Desktop/About Me.txt')!, 'Desktop/About Me.txt')],
     ['Bug bounty reports', '18 critical, high and medium findings', { app: 'explorer', path: 'Desktop/Bug Bounty Reports' }],
@@ -301,7 +301,7 @@ function Welcome({ open }: { open: (s: Spec) => void }) {
           <button key={t} onClick={() => open(s)}><strong>{t}</strong><span>{sub}</span></button>
         ))}
       </div>
-      <p className="hint">Or double-click anything on the desktop and look around.</p>
+      <p className="hint">Or {tap ? 'tap' : 'double-click'} anything on the desktop and look around.</p>
     </div>
   )
 }

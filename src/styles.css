@@ -318,3 +318,38 @@ section + section { border-top: 1px solid #e3e8ee; margin-top: 18px; }
 .off-links a { color: #7aa9cf; text-decoration: none; }
 .off-links a:hover, .off-links a:focus-visible { color: #b4dcff; text-decoration: underline; }
 @media (max-width: 760px) { .off-links { right: 0; left: 0; bottom: 60px; justify-content: center; } }
+
+/* ---- Touch screens: phones and iPads ---- */
+body { touch-action: manipulation; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+/* 7.css adds a top margin to every window after the first; our windows are absolutely placed. */
+.desktop .window { margin: 0; }
+
+/* Windows 7's "Show desktop" strip at the far right of the taskbar */
+.show-desktop {
+  all: unset; align-self: stretch; width: 14px; margin-left: 2px;
+  border-left: 1px solid rgba(255, 255, 255, .3); box-shadow: inset 1px 0 rgba(0, 0, 0, .4);
+  background: linear-gradient(90deg, rgba(255, 255, 255, .06), rgba(255, 255, 255, .14));
+}
+.show-desktop:hover, .show-desktop:focus-visible { background: linear-gradient(90deg, rgba(255, 255, 255, .2), rgba(255, 255, 255, .35)); }
+.show-desktop::before, .show-desktop::after { content: none; }
+
+@media (pointer: coarse) {
+  .cmd input { font-size: 16px; } /* iOS zooms into inputs smaller than 16px */
+  .show-desktop { width: 22px; }
+  .title-bar-controls button { min-width: 36px; min-height: 24px; }
+}
+
+@media (max-width: 760px) {
+  .login-brand { flex-direction: column; gap: 6px; bottom: 18px; text-align: center; }
+  .explorer-list th:nth-child(n+3), .explorer-list td:nth-child(n+3) { display: none; }
+  .explorer-list th:first-child { width: 72%; }
+  .explorer-list td:first-child { white-space: normal; }
+  .explorer-list td { vertical-align: top; padding-top: 5px; padding-bottom: 5px; }
+  .cell-name { align-items: flex-start; }
+  .cell-name img, .cell-name svg { flex: none; margin-top: 1px; }
+  .start { width: 100vw; height: auto; max-height: calc(100dvh - 40px); }
+  .tiles { padding: 12px 14px 4px; }
+  .welcome header { padding: 18px 18px; }
+  .welcome h1 { font-size: 21px; }
+  .cmd pre { white-space: pre; font-size: 12px; } /* keep tracert/netstat columns lined up; scroll sideways */
+}
